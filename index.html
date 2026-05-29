@@ -1,0 +1,495 @@
+<html lang="es">
+<head>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:radial-gradient(circle, #2b0000 0%, #120000 60%, #050000 100%);
+    font-family:'Dancing Script', cursive;
+}
+  
+canvas{
+    display:block;
+}
+
+.overlay{
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+}
+
+.title{
+    position:absolute;
+    top:35px;
+    width:100%;
+    text-align:center;
+    color:white;
+    font-size:3rem;
+    font-style:italic;
+    letter-spacing:2px;
+
+    text-shadow:
+    0 0 10px #ff0080,
+    0 0 20px #ff0080,
+    0 0 40px #ff0080,
+    0 0 80px #ff0080;
+
+    animation:floatText 4s ease-in-out infinite;
+}
+
+.clickText{
+    position:absolute;
+    top:120px;
+    width:100%;
+    text-align:center;
+    color:white;
+    font-size:1rem;
+    opacity:0.7;
+
+    text-shadow:
+    0 0 10px white,
+    0 0 20px white;
+
+    animation:pulse 2s infinite;
+}
+
+.secret{
+    position:absolute;
+    bottom:70px;
+    width:100%;
+    padding:20px;
+    text-align:center;
+    color:#ff7eb6;
+    font-size:1.4rem;
+    font-weight:bold;
+    opacity:0;
+    transition:1.5s;
+
+    text-shadow:
+    0 0 10px #ff4da6,
+    0 0 20px #ff4da6,
+    0 0 40px #ff4da6,
+    0 0 80px #ff4da6;
+}
+
+.show{
+    opacity:1;
+}
+
+@keyframes pulse{
+
+    0%{
+        opacity:0.3;
+    }
+
+    50%{
+        opacity:1;
+    }
+
+    100%{
+        opacity:0.3;
+    }
+}
+
+@keyframes floatText{
+
+    0%{
+        transform:translateY(0px);
+    }
+
+    50%{
+        transform:translateY(-8px);
+    }
+
+    100%{
+        transform:translateY(0px);
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="overlay">
+
+    <div class="secret" id="secret"></div>
+
+</div>
+
+<!-- TU CANCIÓN -->
+<audio id="music" loop>
+    <source src="music.mp3" type="audio/mp3">
+</audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+<script type="module">
+
+import * as THREE from "https://cdn.skypack.dev/three@0.136";
+
+////////////////////////////////////////////////////////
+// ESCENA
+////////////////////////////////////////////////////////
+
+const scene = new THREE.Scene();
+  
+scene.fog = new THREE.FogExp2(0x220000, 0.018);
+
+////////////////////////////////////////////////////////
+// CÁMARA
+////////////////////////////////////////////////////////
+
+const camera = new THREE.PerspectiveCamera(
+    55,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    1000
+);
+
+camera.position.z = 30;
+
+////////////////////////////////////////////////////////
+// RENDER
+////////////////////////////////////////////////////////
+
+const renderer = new THREE.WebGLRenderer({
+    antialias:true
+});
+
+renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+);
+
+renderer.setPixelRatio(window.devicePixelRatio);
+
+document.body.appendChild(renderer.domElement);
+
+////////////////////////////////////////////////////////
+// CORAZÓN DE PARTÍCULAS
+////////////////////////////////////////////////////////
+
+const particleCount = 1000;
+
+const geometry = new THREE.BufferGeometry();
+
+const positions = new Float32Array(
+    particleCount * 3
+);
+
+const colors = new Float32Array(
+    particleCount * 3
+);
+
+const colorChoices = [
+
+    new THREE.Color("#ff0055"),
+    new THREE.Color("#ff1a75"),
+    new THREE.Color("#ff4da6"),
+    new THREE.Color("#ff66b3"),
+    new THREE.Color("#ff99cc")
+];
+
+for(let i = 0; i < particleCount; i++){
+
+    const t =
+    Math.random() * Math.PI * 2;
+
+    ////////////////////////////////////////////////////
+    // FÓRMULA DEL CORAZÓN
+    ////////////////////////////////////////////////////
+
+    const x =
+        14 * Math.pow(Math.sin(t),3);
+
+        const y =
+        11 * Math.cos(t)
+        -4 * Math.cos(2*t)
+        -1.5 * Math.cos(3*t)
+        -0.8 * Math.cos(4*t);
+
+    const z =
+    (Math.random() - 0.5) * 7;
+
+    positions[i * 3] = x;
+
+    positions[i * 3 + 1] = y;
+
+    positions[i * 3 + 2] = z;
+
+    const color =
+    colorChoices[
+        Math.floor(
+            Math.random()
+            * colorChoices.length
+        )
+    ];
+
+    colors[i * 3] = color.r;
+    colors[i * 3 + 1] = color.g;
+    colors[i * 3 + 2] = color.b;
+}
+
+geometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(positions,3)
+);
+
+geometry.setAttribute(
+    "color",
+    new THREE.BufferAttribute(colors,3)
+);
+
+////////////////////////////////////////////////////////
+// MATERIAL NEÓN
+////////////////////////////////////////////////////////
+
+const material = new THREE.PointsMaterial({
+
+    size:0.28,
+    vertexColors:true,
+    transparent:true,
+    opacity:1,
+    blending:THREE.AdditiveBlending,
+    depthWrite:false
+});
+
+////////////////////////////////////////////////////////
+// OBJETO CORAZÓN
+////////////////////////////////////////////////////////
+
+const heart = new THREE.Points(
+    geometry,
+    material
+);
+
+heart.scale.set(0.9,0.9,0.1);
+
+scene.add(heart);
+
+////////////////////////////////////////////////////////
+// ESTRELLAS FLOTANTES
+////////////////////////////////////////////////////////
+
+const starsGeometry =
+new THREE.BufferGeometry();
+
+const starCount = 30000;
+
+const starPositions =
+new Float32Array(starCount * 3);
+
+for(let i = 0; i < starCount; i++){
+
+    starPositions[i * 3] =
+    (Math.random() - 0.5) * 200;
+
+    starPositions[i * 3 + 1] =
+    (Math.random() - 0.5) * 200;
+
+    starPositions[i * 3 + 2] =
+    (Math.random() - 0.5) * 200;
+}
+
+starsGeometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(
+        starPositions,
+        3
+    )
+);
+
+const starsMaterial =
+new THREE.PointsMaterial({
+
+    color:"#ffffff",
+    size:0.15
+});
+
+const stars = new THREE.Points(
+    starsGeometry,
+    starsMaterial
+);
+
+scene.add(stars);
+
+////////////////////////////////////////////////////////
+// TEXTO TYPEWRITER
+////////////////////////////////////////////////////////
+
+const secret =
+document.getElementById("secret");
+
+const hiddenMessage =
+"Feliz 19 meses Mi Angel💖 TE AMOOOOO❤❤❤";
+
+let typingStarted = false;
+
+function typeWriter(){
+
+    if(typingStarted) return;
+
+    typingStarted = true;
+
+    secret.classList.add("show");
+
+    let i = 0;
+
+    const speed = 70;
+
+    function typing(){
+
+        if(i < hiddenMessage.length){
+
+            secret.innerHTML +=
+            hiddenMessage.charAt(i);
+
+            i++;
+
+            setTimeout(typing, speed);
+        }
+    }
+
+    typing();
+}
+
+////////////////////////////////////////////////////////
+// MÚSICA
+////////////////////////////////////////////////////////
+
+const music =
+document.getElementById("music");
+
+////////////////////////////////////////////////////////
+// DETECCIÓN DE CLICK
+////////////////////////////////////////////////////////
+
+const raycaster =
+new THREE.Raycaster();
+
+const mouse =
+new THREE.Vector2();
+
+window.addEventListener(
+    "click",
+    (event)=>{
+
+    mouse.x =
+    (event.clientX / window.innerWidth)
+    * 2 - 1;
+
+    mouse.y =
+    -(event.clientY / window.innerHeight)
+    * 2 + 1;
+
+    raycaster.setFromCamera(
+        mouse,
+        camera
+    );
+
+    const intersects =
+    raycaster.intersectObject(heart);
+
+    if(intersects.length > 0){
+
+        music.play();
+
+        typeWriter();
+
+        explodeEffect();
+    }
+});
+
+////////////////////////////////////////////////////////
+// EFECTO LATIDO
+////////////////////////////////////////////////////////
+
+function explodeEffect(){
+
+    gsap.to(heart.scale,{
+
+        x:1.1,
+        y:1.1,
+        z:1.1,
+
+        duration:0.25,
+
+        yoyo:true,
+
+        repeat:1
+    });
+}
+
+////////////////////////////////////////////////////////
+// ANIMACIÓN
+////////////////////////////////////////////////////////
+
+function animate(){
+
+    requestAnimationFrame(animate);
+
+    ////////////////////////////////////////////////////
+    // EFECTO GLOW
+    ////////////////////////////////////////////////////
+
+    heart.material.opacity =
+    0.8 +
+    Math.sin(Date.now() * 0.004)
+    * 0.7;
+
+    ////////////////////////////////////////////////////
+    // ROTACIÓN
+    ////////////////////////////////////////////////////
+
+    heart.rotation.y += 0.004;
+
+    heart.rotation.x =
+    Math.sin(Date.now() * 0.0005)
+    * 0.08;
+
+    ////////////////////////////////////////////////////
+    // ESTRELLAS
+    ////////////////////////////////////////////////////
+
+    stars.rotation.y += 0.0017;
+
+    renderer.render(scene,camera);
+}
+
+animate();
+
+////////////////////////////////////////////////////////
+// RESPONSIVE
+////////////////////////////////////////////////////////
+
+window.addEventListener(
+    "resize",
+    ()=>{
+
+    camera.aspect =
+    window.innerWidth
+    / window.innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+});
+
+</script>
+
+</body>
+</html>
